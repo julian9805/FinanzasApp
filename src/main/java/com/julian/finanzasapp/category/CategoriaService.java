@@ -6,6 +6,8 @@ import com.julian.finanzasapp.exception.RecursoNoEncontradoException;
 import com.julian.finanzasapp.user.Usuario;
 import com.julian.finanzasapp.user.UsuarioRepository;
 import org.springframework.stereotype.Service;
+import com.julian.finanzasapp.exception.OperacionNoPermitidaException;
+import com.julian.finanzasapp.transaction.TransaccionRepository;
 
 import java.util.List;
 
@@ -14,10 +16,12 @@ public class CategoriaService {
 
     private final CategoriaRepository categoriaRepository;
     private final UsuarioRepository usuarioRepository;
+    private final TransaccionRepository transaccionRepository;
 
-    public CategoriaService(CategoriaRepository categoriaRepository, UsuarioRepository usuarioRepository) {
+    public CategoriaService(CategoriaRepository categoriaRepository, UsuarioRepository usuarioRepository, TransaccionRepository transaccionRepository) {
         this.categoriaRepository = categoriaRepository;
         this.usuarioRepository = usuarioRepository;
+        this.transaccionRepository = transaccionRepository;
     }
 
     public List<CategoriaResponse> listarPorUsuario(Long usuarioId) {
@@ -44,6 +48,12 @@ public class CategoriaService {
     public void eliminar(Long id, Long usuarioId) {
         Categoria categoria = categoriaRepository.findByIdAndUsuarioId(id, usuarioId)
                 .orElseThrow(() -> new RecursoNoEncontradoException("Categoría no encontrada con id: " + id));
+
+        if (transaccionRepository.existsByCategoriaId(id)) {
+            throw new OperacionNoPermitidaException(
+                    "No se puede eliminar la categoría porque tiene transacciones asociadas");
+        }
+
         categoriaRepository.delete(categoria);
     }
 

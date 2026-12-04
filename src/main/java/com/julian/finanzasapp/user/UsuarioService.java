@@ -7,6 +7,10 @@ import com.julian.finanzasapp.user.dto.UsuarioResponse;
 import com.julian.finanzasapp.user.dto.UsuarioUpdateRequest;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import com.julian.finanzasapp.account.CuentaRepository;
+import com.julian.finanzasapp.category.CategoriaRepository;
+import com.julian.finanzasapp.transaction.TransaccionRepository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -15,10 +19,21 @@ public class UsuarioService {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CuentaRepository cuentaRepository;
+    private final CategoriaRepository categoriaRepository;
+    private final TransaccionRepository transaccionRepository;
 
-    public UsuarioService(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
+    public UsuarioService(
+            UsuarioRepository usuarioRepository,
+            PasswordEncoder passwordEncoder,
+            CuentaRepository cuentaRepository,
+            CategoriaRepository categoriaRepository,
+            TransaccionRepository transaccionRepository) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
+        this.cuentaRepository = cuentaRepository;
+        this.categoriaRepository = categoriaRepository;
+        this.transaccionRepository = transaccionRepository;
     }
 
     public List<UsuarioResponse> listarTodos() {
@@ -59,8 +74,14 @@ public class UsuarioService {
         return convertirAResponse(usuarioRepository.save(usuario));
     }
 
+    @Transactional
     public void eliminar(Long id) {
-        usuarioRepository.delete(obtenerUsuario(id));
+        Usuario usuario = obtenerUsuario(id);
+
+        transaccionRepository.deleteByCuentaUsuarioId(id);
+        cuentaRepository.deleteByUsuarioId(id);
+        categoriaRepository.deleteByUsuarioId(id);
+        usuarioRepository.delete(usuario);
     }
 
     private Usuario obtenerUsuario(Long id) {

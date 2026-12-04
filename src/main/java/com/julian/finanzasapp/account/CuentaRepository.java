@@ -6,6 +6,8 @@ import java.util.Optional;
 
 public interface CuentaRepository extends JpaRepository<Cuenta, Long> {
 
+    void deleteByUsuarioId(Long usuarioId);
+
     List<Cuenta> findByUsuarioId(Long usuarioId);
 
     Optional<Cuenta> findByIdAndUsuarioId(Long id, Long usuarioId);

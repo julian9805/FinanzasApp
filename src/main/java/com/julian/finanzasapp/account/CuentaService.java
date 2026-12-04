@@ -3,6 +3,8 @@ package com.julian.finanzasapp.account;
 import com.julian.finanzasapp.account.dto.CuentaRequest;
 import com.julian.finanzasapp.account.dto.CuentaResponse;
 import com.julian.finanzasapp.exception.RecursoNoEncontradoException;
+import com.julian.finanzasapp.exception.OperacionNoPermitidaException;
+import com.julian.finanzasapp.transaction.TransaccionRepository;
 import com.julian.finanzasapp.user.Usuario;
 import com.julian.finanzasapp.user.UsuarioRepository;
 import org.springframework.stereotype.Service;
@@ -14,11 +16,14 @@ public class CuentaService {
 
     private final CuentaRepository cuentaRepository;
     private final UsuarioRepository usuarioRepository;
+    private final TransaccionRepository transaccionRepository;
 
-    public CuentaService(CuentaRepository cuentaRepository, UsuarioRepository usuarioRepository) {
+    public CuentaService(CuentaRepository cuentaRepository, UsuarioRepository usuarioRepository, TransaccionRepository transaccionRepository) {
         this.cuentaRepository = cuentaRepository;
         this.usuarioRepository = usuarioRepository;
+        this.transaccionRepository = transaccionRepository;
     }
+
 
     public List<CuentaResponse> listarPorUsuario(Long usuarioId) {
         return cuentaRepository.findByUsuarioId(usuarioId)
@@ -46,7 +51,14 @@ public class CuentaService {
     }
 
     public void eliminar(Long id, Long usuarioId) {
-        cuentaRepository.delete(obtenerCuenta(id, usuarioId));
+        Cuenta cuenta = obtenerCuenta(id, usuarioId);
+
+        if (transaccionRepository.existsByCuentaId(id)) {
+            throw new OperacionNoPermitidaException(
+                    "No se puede eliminar la cuenta porque tiene transacciones asociadas");
+        }
+
+        cuentaRepository.delete(cuenta);
     }
 
     private Cuenta obtenerCuenta(Long id, Long usuarioId) {

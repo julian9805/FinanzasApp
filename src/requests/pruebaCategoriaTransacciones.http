@@ -1,0 +1,40 @@
+### Juan crea categorías
+POST http://localhost:8080/api/categorias
+Content-Type: application/json
+Authorization: Bearer {{tokenJuan}}
+
+{ "nombre": "Comida", "tipo": "GASTO", "icono": "🍔" }
+
+###
+POST http://localhost:8080/api/categorias
+Content-Type: application/json
+Authorization: Bearer {{tokenJuan}}
+
+{ "nombre": "Salario", "tipo": "INGRESO", "icono": "💰" }
+
+### Juan registra un gasto (cuenta 1, categoría Comida)
+POST http://localhost:8080/api/transacciones
+Content-Type: application/json
+Authorization: Bearer {{tokenJuan}}
+
+{ "descripcion": "Compra semanal", "monto": 50.00, "fecha": "2026-10-14", "cuentaId": 1, "categoriaId": 1 }
+
+### El saldo de Juan debe haber bajado a 1450.50
+GET http://localhost:8080/api/cuentas/1
+Authorization: Bearer {{tokenJuan}}
+
+### Ana intenta usar la cuenta de Juan -> debe dar 404
+POST http://localhost:8080/api/transacciones
+Content-Type: application/json
+Authorization: Bearer {{tokenAna}}
+
+{ "descripcion": "Intento ajeno", "monto": 10.00, "fecha": "2026-10-14", "cuentaId": 1, "categoriaId": 1 }
+
+### Ana intenta borrar la transacción de Juan -> debe dar 404
+DELETE http://localhost:8080/api/transacciones/1
+Authorization: Bearer {{tokenAna}}
+
+### Ana lista sus transacciones -> debe dar []
+GET http://localhost:8080/api/transacciones
+Authorization: Bearer {{tokenAna}}
+

@@ -6,6 +6,8 @@ import java.util.Optional;
 
 public interface CategoriaRepository extends JpaRepository<Categoria, Long> {
 
+    void deleteByUsuarioId(Long usuarioId);
+
     List<Categoria> findByUsuarioId(Long usuarioId);
 
     List<Categoria> findByUsuarioIdAndTipo(Long usuarioId, TipoCategoria tipo);
