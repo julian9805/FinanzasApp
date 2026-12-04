@@ -1,0 +1,316 @@
+### ============================================================
+### Finanzas App - peticiones de ejemplo (cliente HTTP de IntelliJ)
+### Ejecútalas de arriba abajo: las primeras guardan el token y los
+### ids en variables que usan las siguientes.
+### Solo contiene datos de prueba ficticios. No pegues aquí tokens
+### ni contraseñas reales.
+### ============================================================
+
+
+### ------------------------------------------------------------
+### 1. REGISTRO Y LOGIN
+### ------------------------------------------------------------
+
+### Registrarse (si el email ya existe, devuelve 409)
+POST http://localhost:8080/api/usuarios
+Content-Type: application/json
+
+{
+  "nombre": "Juan Pérez",
+  "email": "juan@test.com",
+  "password": "123456"
+}
+
+### Registro con datos inválidos -> 400
+POST http://localhost:8080/api/usuarios
+Content-Type: application/json
+
+{
+  "nombre": "",
+  "email": "no-es-un-email",
+  "password": "123"
+}
+
+### Email duplicado -> 409
+POST http://localhost:8080/api/usuarios
+Content-Type: application/json
+
+{
+  "nombre": "Otro Juan",
+  "email": "juan@test.com",
+  "password": "654321"
+}
+
+### Login correcto (guarda el token en la variable "token")
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "juan@test.com",
+  "password": "123456"
+}
+
+> {% client.global.set("token", response.body.token); %}
+
+### Login con contraseña incorrecta -> 401
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "juan@test.com",
+  "password": "mala"
+}
+
+### Sin token -> 401
+GET http://localhost:8080/api/cuentas
+
+### Token falso -> 401
+GET http://localhost:8080/api/cuentas
+Authorization: Bearer esto.no.es.un.token
+
+
+### ------------------------------------------------------------
+### 2. PERFIL
+### ------------------------------------------------------------
+
+### Ver mi perfil -> 200 (sin password en la respuesta)
+GET http://localhost:8080/api/usuarios/me
+Authorization: Bearer {{token}}
+
+### Editar mi perfil -> 200
+PUT http://localhost:8080/api/usuarios/me
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "Juan Pérez",
+  "email": "juan@test.com"
+}
+
+
+### ------------------------------------------------------------
+### 3. CUENTAS
+### ------------------------------------------------------------
+
+### Crear cuenta -> 201 (guarda el id en "cuentaId")
+POST http://localhost:8080/api/cuentas
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "Cuenta Corriente BBVA",
+  "tipo": "BANCO",
+  "saldo": 1500.50
+}
+
+> {% client.global.set("cuentaId", response.body.id); %}
+
+### Listar mis cuentas -> 200
+GET http://localhost:8080/api/cuentas
+Authorization: Bearer {{token}}
+
+### Consultar una cuenta -> 200
+GET http://localhost:8080/api/cuentas/{{cuentaId}}
+Authorization: Bearer {{token}}
+
+### Cuenta inexistente -> 404
+GET http://localhost:8080/api/cuentas/999999
+Authorization: Bearer {{token}}
+
+### Cuenta con datos inválidos -> 400
+POST http://localhost:8080/api/cuentas
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "",
+  "tipo": "BANCO"
+}
+
+
+### ------------------------------------------------------------
+### 4. CATEGORÍAS
+### ------------------------------------------------------------
+
+### Crear categoría de gasto -> 201 (guarda el id en "categoriaGastoId")
+POST http://localhost:8080/api/categorias
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "Comida",
+  "tipo": "GASTO",
+  "icono": "🍔"
+}
+
+> {% client.global.set("categoriaGastoId", response.body.id); %}
+
+### Crear categoría de ingreso -> 201 (guarda el id en "categoriaIngresoId")
+POST http://localhost:8080/api/categorias
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "nombre": "Salario",
+  "tipo": "INGRESO",
+  "icono": "💰"
+}
+
+> {% client.global.set("categoriaIngresoId", response.body.id); %}
+
+### Listar mis categorías -> 200
+GET http://localhost:8080/api/categorias
+Authorization: Bearer {{token}}
+
+
+### ------------------------------------------------------------
+### 5. TRANSACCIONES
+### ------------------------------------------------------------
+
+### Registrar un gasto -> 201 (el saldo baja 50)
+POST http://localhost:8080/api/transacciones
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "descripcion": "Compra semanal",
+  "monto": 50.00,
+  "fecha": "2026-12-04",
+  "cuentaId": {{cuentaId}},
+  "categoriaId": {{categoriaGastoId}}
+}
+
+> {% client.global.set("transaccionGastoId", response.body.id); %}
+
+### Registrar un ingreso -> 201 (el saldo sube 1200)
+POST http://localhost:8080/api/transacciones
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "descripcion": "Nómina",
+  "monto": 1200.00,
+  "fecha": "2026-12-04",
+  "cuentaId": {{cuentaId}},
+  "categoriaId": {{categoriaIngresoId}}
+}
+
+> {% client.global.set("transaccionIngresoId", response.body.id); %}
+
+### Listar mis transacciones -> 200 (más recientes primero)
+GET http://localhost:8080/api/transacciones
+Authorization: Bearer {{token}}
+
+### Comprobar el saldo -> 2650.50 (1500.50 - 50 + 1200)
+GET http://localhost:8080/api/cuentas/{{cuentaId}}
+Authorization: Bearer {{token}}
+
+### Transacción con monto 0 -> 400
+POST http://localhost:8080/api/transacciones
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{
+  "descripcion": "Inválida",
+  "monto": 0,
+  "fecha": "2026-12-04",
+  "cuentaId": {{cuentaId}},
+  "categoriaId": {{categoriaGastoId}}
+}
+
+
+### ------------------------------------------------------------
+### 6. BORRADO SEGURO
+### ------------------------------------------------------------
+
+### Borrar cuenta con transacciones -> 409
+DELETE http://localhost:8080/api/cuentas/{{cuentaId}}
+Authorization: Bearer {{token}}
+
+### Borrar categoría en uso -> 409
+DELETE http://localhost:8080/api/categorias/{{categoriaGastoId}}
+Authorization: Bearer {{token}}
+
+### Borrar el gasto -> 204 (el saldo recupera los 50)
+DELETE http://localhost:8080/api/transacciones/{{transaccionGastoId}}
+Authorization: Bearer {{token}}
+
+### Comprobar el saldo -> 2700.50 (2650.50 + 50 del gasto revertido)
+GET http://localhost:8080/api/cuentas/{{cuentaId}}
+Authorization: Bearer {{token}}
+
+
+### ------------------------------------------------------------
+### 7. AISLAMIENTO ENTRE USUARIOS
+### ------------------------------------------------------------
+
+### Registrar a un segundo usuario (si ya existe, devuelve 409)
+POST http://localhost:8080/api/usuarios
+Content-Type: application/json
+
+{
+  "nombre": "Ana López",
+  "email": "ana@test.com",
+  "password": "123456"
+}
+
+### Login de Ana (guarda su token en "tokenAna")
+POST http://localhost:8080/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "ana@test.com",
+  "password": "123456"
+}
+
+> {% client.global.set("tokenAna", response.body.token); %}
+
+### Ana lista sus cuentas -> [] (no ve las de Juan)
+GET http://localhost:8080/api/cuentas
+Authorization: Bearer {{tokenAna}}
+
+### Ana pide la cuenta de Juan -> 404
+GET http://localhost:8080/api/cuentas/{{cuentaId}}
+Authorization: Bearer {{tokenAna}}
+
+### Ana intenta borrar la cuenta de Juan -> 404
+DELETE http://localhost:8080/api/cuentas/{{cuentaId}}
+Authorization: Bearer {{tokenAna}}
+
+### Ana intenta registrar una transacción sobre la cuenta de Juan -> 404
+POST http://localhost:8080/api/transacciones
+Content-Type: application/json
+Authorization: Bearer {{tokenAna}}
+
+{
+  "descripcion": "Intento ajeno",
+  "monto": 10.00,
+  "fecha": "2026-12-04",
+  "cuentaId": {{cuentaId}},
+  "categoriaId": {{categoriaGastoId}}
+}
+
+
+### ------------------------------------------------------------
+### 8. LIMPIEZA
+### ------------------------------------------------------------
+
+### Borrar el ingreso -> 204
+DELETE http://localhost:8080/api/transacciones/{{transaccionIngresoId}}
+Authorization: Bearer {{token}}
+
+### Ahora la cuenta ya se puede borrar -> 204
+DELETE http://localhost:8080/api/cuentas/{{cuentaId}}
+Authorization: Bearer {{token}}
+
+### Y las categorías también -> 204
+DELETE http://localhost:8080/api/categorias/{{categoriaGastoId}}
+Authorization: Bearer {{token}}
+
+###
+DELETE http://localhost:8080/api/categorias/{{categoriaIngresoId}}
+Authorization: Bearer {{token}}
+
+### Borrar el usuario de Ana y todo lo suyo -> 204
+DELETE http://localhost:8080/api/usuarios/me
+Authorization: Bearer {{tokenAna}}
