@@ -1,6 +1,6 @@
 spring:
   datasource:
-    url: jdbc:postgresql://localhost:5432/finanzas
+    url: jdbc:postgresql://localhost:${DB_PORT:5432}/finanzas
     username: ${DB_USERNAME:finanzas_user}
     password: ${DB_PASSWORD:finanzas_pass}
     driver-class-name: org.postgresql.Driver
